@@ -1,0 +1,126 @@
+Argo CD : 
+Definition: GitOps is a methodology for managing software infrastructure and deployments 
+using Git as the single source of truth. 
+Core Concepts: 
+• Git as the Source of Truth: All configuration files, including deployments, services, 
+secrets, etc., are stored in a Git repository. 
+• Automated Processes: Tools like Argo CD and Flux detect changes in the Git 
+repository and automatically apply them to the Kubernetes cluster. This ensures that 
+the live infrastructure aligns with the desired state defined in Git. 
+• Continuous Deployment: Any changes made in the Git repository are automatically 
+reflected in the Kubernetes cluster, enabling continuous deployment. 
+Before Argo CD (Manual Deployment): 
+• Applications were deployed manually using tools like kubectl, Helm, etc. 
+• For Kubernetes clusters (e.g., KOPS), configurations like RBAC had to be manually 
+managed. For EKS, IAM credentials were required. 
+• Challenges: 
+o No graphical user interface (GUI) to track deployment status. 
+o Increased risk of human error and security vulnerabilities. 
+o Reliance on third-party tools. 
+Advantages of Using Argo CD: 
+1. Automated State Reconciliation: 
+o Argo CD ensures that the live cluster state matches the desired state defined 
+in Git. 
+o Manual changes made directly to the cluster using kubectl are rejected, 
+ensuring consistency. 
+2. Change Tracking: 
+o Changes made in Git (e.g., increasing replicas) are automatically applied to 
+the cluster. 
+o Maintains a detailed history of changes for audit and review. 
+3. Rollback Capability: 
+o Easy rollback to previous configurations using Git history if issues arise. 
+4. Disaster Recovery: 
+o If the cluster is deleted or affected by network issues, configurations stored in 
+Git can be reapplied to restore the cluster. 
+Conclusion:  
+Argo CD simplifies Kubernetes application deployments by automating synchronization with 
+Git, providing robust disaster recovery, and ensuring consistency and visibility across 
+clusters. By adopting GitOps principles with Argo CD, teams can achieve greater efficiency, 
+security, and reliability in their DevOps workflows. 
+CREATE CLUSTER USING KOPS : 
+INSTALL HELM: 
+curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3  
+chmod 700 get_helm.sh 
+./get_helm.sh 
+helm version 
+INSTALL ARGO CD USING HELM : 
+kubectl create namespace argocd 
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo
+cd/stable/manifests/install.yaml 
+kubectl get all -n argocd 
+
+EXPOSE ARGOCD SERVER: 
+kubectl patch svc argocd-server -n argocd -p '{"spec": {"type": "LoadBalancer"}}' 
+yum install jq -y 
+export ARGOCD_SERVER='kubectl get svc argocd-server -n argocd -o json | jq --raw-output 
+'.status.loadBalancer.ingress[0].hostname'' 
+echo $ARGOCD_SERVER 
+The above command will provide load balancer URL to access ARGO CD 
+TO GET ARGO CD PASSWORD: 
+export ARGO_PWD='kubectl -n argocd get secret argocd-initial-admin-secret -o 
+jsonpath="{.data.password}" | base64 -d' 
+echo $ARGO_PWD 
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d 
+To access the Argo CD GUI, follow these steps: 
+1. Retrieve the LoadBalancer URL: Use the following command to get the LoadBalancer URL of 
+the Argo CD Service. This URL will allow you to access the Argo CD web interface: 
+2. kubectl get svc -n argocd 
+Look for the service of type LoadBalancer. The external IP or hostname listed will be your Argo CD 
+URL. 
+3. Default Username and Password: 
+o The default username for Argo CD is admin. 
+o To retrieve the default password, run the following command: 
+4. kubectl get secrets -n argocd argocd-initial-admin-secret -o jsonpath="{.data.password}" | 
+base64 -d 
+This command extracts and decodes the password stored in the argocd-initial-admin-secret secret. 
+5. Login to the Argo CD GUI: 
+o Open the LoadBalancer URL in your browser. 
+o Use the username admin and the retrieved password to log in to the Argo CD GUI. 
+Creating vim deployment.yml file which includes deployment and service files: 
+To create a new application in ArgoCD, follow these steps: 
+1. Application Name: Set the application name as swiggy. 
+2. Project Name: Select the project as default. 
+Source Settings: 
+• Repository URL: Provide the URL of the GitHub repository that contains the deployment.yml 
+and service.yml files. 
+• Revision: Set the revision to HEAD. 
+• Path: Specify the path as the current directory in the GitHub repository by setting it to ./. 
+Destination Settings: 
+• Cluster URL: Use the default cluster URL provided by ArgoCD. 
+• Namespace: Manually create a namespace named sample and set it as the target 
+namespace. 
+Final Step: Click Create to complete the application setup. 
+This will configure the swiggy application to deploy resources based on the manifests 
+(deployment.yml and service.yml) in the specified GitHub repository. 
+Now we can access the application by using the loadbalancer or ip adreess : 
+ 
+ 
+Visualization of creating the pods in argocd: 
+ 
+ 
+ 
+ 
+1. After scaling the replicas from 3 to 5 in the deployment.yml file and committing the 
+changes to the GitHub repository, the changes are automatically reflected in ArgoCD. By 
+refreshing the application in ArgoCD, you can observe that the number of pods has 
+increased from 3 to 5. 
+2. This demonstrates how ArgoCD enables seamless automation for scaling pods, allowing 
+you to easily upscale or downscale replicas by simply updating and committing changes to 
+the GitHub repository. 
+1. After updating the image in the existing deployment.yml file and committing the changes 
+to the GitHub repository, the changes are automatically reflected in ArgoCD. 
+2. ArgoCD visualizes the new image being deployed. The old pods running the previous image 
+are terminated, and new pods are created to run the updated image. This process 
+demonstrates how ArgoCD ensures automated and seamless updates for containerized 
+applications by synchronizing changes from the Git repository. 
+New image :  
+ 
+ 
+Rolling back to previous version : 
+ 
+ 
+This is the first image we deployed, but we have now rolled it back to the previous version using 
+the cycle image : 
+ 
+ 
+ 
